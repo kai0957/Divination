@@ -87,6 +87,36 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #09101f; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 2px;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+    dialog.confirm-dialog {
+      width: min(100%, 28rem);
+      padding: 0;
+      color: #e2e8f0;
+      background: var(--bg-panel);
+      border: 1px solid #334155;
+      border-radius: 1rem;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    }
+    dialog.confirm-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(4px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -102,7 +132,7 @@
           <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">Oracle-Engine v3.2</span>
         </div>
         <p class="text-xs text-slate-400 mt-0.5">
-          確定性 JS 術數排盤引擎 × 完整白話斷語解析（純靜態離線可算・支持存盤回看與一鍵複製問 AI）
+          確定性 JS 術數排盤 × 完整白話解析（計算在瀏覽器執行；介面樣式與字型需網路）
         </p>
       </div>
 
@@ -110,7 +140,7 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-700/60 text-emerald-300 text-xs font-medium">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>四大術數排盤引擎就緒（離線可用）</span>
+          <span>四大術數引擎就緒（本機計算）</span>
         </div>
 
         <button id="open-saved-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-cyan-300 transition flex items-center gap-1.5">
@@ -215,21 +245,32 @@
       <div class="flex items-center justify-between border-b border-slate-800 pb-3.5 mb-4">
         <div class="flex items-center gap-2">
           <span class="text-lg">📂</span>
-          <h3 class="text-base sm:text-lg font-bold text-cyan-300">我的問事存盤紀錄（四大術數統一本地離線記憶）</h3>
+        <h3 class="text-base sm:text-lg font-bold text-cyan-300">我的問事存盤紀錄</h3>
         </div>
-        <button id="close-saved-btn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+        <button id="close-saved-btn" type="button" aria-label="關閉紀錄視窗" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
       </div>
 
       <div id="saved-list-container" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
 
       <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-        <span>點擊任一紀錄可立即還原當時的完整課盤／卦象與參數</span>
-        <button id="clear-all-saved-btn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 font-semibold">
+        <span class="max-w-xl leading-relaxed">紀錄只保存在此瀏覽器，不會跨裝置同步；清除瀏覽資料後可能無法取回。</span>
+        <button id="clear-all-saved-btn" type="button" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 font-semibold">
           清空全部紀錄
         </button>
       </div>
     </div>
   </div>
+
+  <dialog id="clear-confirmation-dialog" aria-labelledby="clear-confirmation-title" aria-describedby="clear-confirmation-description" class="confirm-dialog">
+    <div class="p-5 sm:p-6">
+      <h3 id="clear-confirmation-title" class="text-base font-bold text-rose-200">清空所有問事紀錄？</h3>
+      <p id="clear-confirmation-description" class="mt-2 text-sm leading-relaxed text-slate-300">這會刪除目前瀏覽器裡的全部排盤紀錄，且無法復原。其他裝置上的資料不受影響。</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="cancel-clear-btn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-semibold transition">取消</button>
+        <button id="confirm-clear-btn" type="button" class="px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-sm font-bold transition">清空紀錄</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Toast 提示訊息 -->
   <div id="toast-box" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
@@ -1916,28 +1957,28 @@
         return `
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-slate-300">占課日期與時間</label>
+              <span class="text-xs font-semibold text-slate-300">占課日期與時間</span>
               <button type="button" id="now-time-btn" class="text-[11px] font-bold text-cyan-400 hover:text-cyan-300">⏱️ 即時起課 (現在時間)</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <input id="lr-date" type="date" value="${dVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-              <input id="lr-time" type="time" value="${tVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+              <div><label for="lr-date" class="block text-[11px] text-slate-400 mb-1">日期</label><input id="lr-date" type="date" value="${dVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
+              <div><label for="lr-time" class="block text-[11px] text-slate-400 mb-1">時間</label><input id="lr-time" type="time" value="${tVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">活時報數加臨（選填，留空則用正時）</label>
+            <label for="lr-live-num" class="block text-xs font-semibold text-slate-300 mb-1">活時報數加臨（選填，留空則用正時）</label>
             <input id="lr-live-num" type="number" min="1" max="999" value="${preset.liveNumber || ''}" placeholder="例如輸入 1~12 報數起時（留空用上方時間）"
                    class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">月將換將口徑</label>
+            <label for="lr-yj-rule" class="block text-xs font-semibold text-slate-300 mb-1">月將換將口徑</label>
             <select id="lr-yj-rule" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
               <option value="zhongqi" ${preset.yueJiangRule !== 'jie' ? 'selected' : ''}>過中氣換將（正統天文黃道過宮）</option>
               <option value="jie" ${preset.yueJiangRule === 'jie' ? 'selected' : ''}>過節換將（依月建六合）</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">貴人晝夜分界</label>
+            <label for="lr-dn-rule" class="block text-xs font-semibold text-slate-300 mb-1">貴人晝夜分界</label>
             <select id="lr-dn-rule" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
               <option value="maoyou" ${preset.dayNightRule !== 'chenxu' ? 'selected' : ''}>卯酉分界（卯至申為晝、酉至寅為夜）</option>
               <option value="chenxu" ${preset.dayNightRule === 'chenxu' ? 'selected' : ''}>辰戌分界（辰至酉為晝、戌至卯為夜）</option>
@@ -1950,7 +1991,7 @@
         const method = preset.method || 'time';
         return `
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">起卦法門選擇</label>
+            <label for="mh-method" class="block text-xs font-semibold text-slate-300 mb-1">起卦法門選擇</label>
             <select id="mh-method" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
               <option value="time" ${method === 'time' ? 'selected' : ''}>1. 時間起卦法（年月日時起卦）</option>
               <option value="two_num" ${method === 'two_num' ? 'selected' : ''}>2. 兩數報數起卦（上卦數、下卦數）</option>
@@ -1970,16 +2011,16 @@
           return `
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-xs font-semibold text-slate-300">起卦時間</label>
+                <span class="text-xs font-semibold text-slate-300">起卦時間</span>
                 <button type="button" id="mh-now-btn" class="text-[11px] font-bold text-cyan-400 hover:text-cyan-300">⏱️ 使用現在時間</button>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <input id="mh-date" type="date" value="${dVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                <input id="mh-time" type="time" value="${tVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <div><label for="mh-date" class="block text-[11px] text-slate-400 mb-1">日期</label><input id="mh-date" type="date" value="${dVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
+                <div><label for="mh-time" class="block text-[11px] text-slate-400 mb-1">時間</label><input id="mh-time" type="time" value="${tVal}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></div>
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">子時換日口徑</label>
+              <label for="mh-zi" class="block text-xs font-semibold text-slate-300 mb-1">子時換日口徑</label>
               <select id="mh-zi" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
                 <option value="late" ${preset.ziSplit !== 'early' ? 'selected' : ''}>23:00 晚子時換日（標準派）</option>
                 <option value="early" ${preset.ziSplit === 'early' ? 'selected' : ''}>00:00 早子時換日</option>
@@ -1989,16 +2030,16 @@
         } else if (method === 'two_num') {
           return `
             <div class="grid grid-cols-2 gap-2.5">
-              <div><label class="block text-xs font-semibold text-slate-300 mb-1">第一數（上卦）</label><input id="mh-num1" type="number" min="1" max="9999" value="${preset.num1 || 18}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></div>
-              <div><label class="block text-xs font-semibold text-slate-300 mb-1">第二數（下卦）</label><input id="mh-num2" type="number" min="1" max="9999" value="${preset.num2 || 26}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></div>
+              <div><label for="mh-num1" class="block text-xs font-semibold text-slate-300 mb-1">第一數（上卦）</label><input id="mh-num1" type="number" min="1" max="9999" value="${preset.num1 || 18}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></div>
+              <div><label for="mh-num2" class="block text-xs font-semibold text-slate-300 mb-1">第二數（下卦）</label><input id="mh-num2" type="number" min="1" max="9999" value="${preset.num2 || 26}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></div>
             </div>
           `;
         } else if (method === 'three_num') {
           return `
             <div class="grid grid-cols-3 gap-2">
-              <div><label class="block text-xs font-semibold text-slate-300 mb-1">上卦數</label><input id="mh-num1" type="number" min="1" max="999" value="${preset.num1 || 3}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
-              <div><label class="block text-xs font-semibold text-slate-300 mb-1">下卦數</label><input id="mh-num2" type="number" min="1" max="999" value="${preset.num2 || 6}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
-              <div><label class="block text-xs font-semibold text-slate-300 mb-1">動爻數</label><input id="mh-num3" type="number" min="1" max="999" value="${preset.num3 || 4}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="mh-num1" class="block text-xs font-semibold text-slate-300 mb-1">上卦數</label><input id="mh-num1" type="number" min="1" max="999" value="${preset.num1 || 3}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="mh-num2" class="block text-xs font-semibold text-slate-300 mb-1">下卦數</label><input id="mh-num2" type="number" min="1" max="999" value="${preset.num2 || 6}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="mh-num3" class="block text-xs font-semibold text-slate-300 mb-1">動爻數</label><input id="mh-num3" type="number" min="1" max="999" value="${preset.num3 || 4}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
             </div>
           `;
         }
@@ -2020,14 +2061,14 @@
         return `
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">流派口徑選擇</label>
+              <label for="xlr-school" class="block text-xs font-semibold text-slate-300 mb-1">流派口徑選擇</label>
               <select id="xlr-school" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
                 <option value="6" ${school === '6' ? 'selected' : ''}>傳統六宮版（大安~空亡）</option>
                 <option value="9" ${school === '9' ? 'selected' : ''}>道家九宮版（含病符桃花天德）</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">問事類別鎖定</label>
+              <label for="xlr-category" class="block text-xs font-semibold text-slate-300 mb-1">問事類別鎖定</label>
               <select id="xlr-category" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
                 <option value="career" ${category === 'career' ? 'selected' : ''}>工作 / 事業</option>
                 <option value="wealth" ${category === 'wealth' ? 'selected' : ''}>求財 / 投資</option>
@@ -2040,7 +2081,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">起卦方式選擇</label>
+            <label for="xlr-method" class="block text-xs font-semibold text-slate-300 mb-1">起卦方式選擇</label>
             <select id="xlr-method" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
               <option value="lunar_now" ${method === 'lunar_now' ? 'selected' : ''}>1. 當下時間起課（自動換算當前農曆）</option>
               <option value="lunar_custom" ${method === 'lunar_custom' ? 'selected' : ''}>2. 自訂農曆月日時（指定月、日、時辰）</option>
@@ -2067,15 +2108,15 @@
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
-                <label class="block text-[11px] font-semibold text-slate-300 mb-1">農曆月 (1-12)</label>
+                <label for="xlr-lm" class="block text-[11px] font-semibold text-slate-300 mb-1">農曆月 (1-12)</label>
                 <input id="xlr-lm" type="number" min="1" max="12" value="${lm}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-300 mb-1">農曆日 (1-30)</label>
+                <label for="xlr-ld" class="block text-[11px] font-semibold text-slate-300 mb-1">農曆日 (1-30)</label>
                 <input id="xlr-ld" type="number" min="1" max="30" value="${ld}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-300 mb-1">時辰地支</label>
+                <label for="xlr-hn" class="block text-[11px] font-semibold text-slate-300 mb-1">時辰地支</label>
                 <select id="xlr-hn" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
                   ${BRANCHES.map((b, i) => `<option value="${i + 1}" ${(i + 1) == hn ? 'selected' : ''}>${b}時 (${i + 1})</option>`).join('')}
                 </select>
@@ -2085,9 +2126,9 @@
         } else if (method === 'numbers') {
           return `
             <div class="grid grid-cols-3 gap-2">
-              <div><label class="block text-[11px] font-semibold text-slate-300 mb-1">第一數(初傳)</label><input id="xlr-n1" type="number" min="1" max="999" value="${preset.num1 || 3}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
-              <div><label class="block text-[11px] font-semibold text-slate-300 mb-1">第二數(中傳)</label><input id="xlr-n2" type="number" min="1" max="999" value="${preset.num2 || 7}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
-              <div><label class="block text-[11px] font-semibold text-slate-300 mb-1">第三數(末傳)</label><input id="xlr-n3" type="number" min="1" max="999" value="${preset.num3 || 9}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="xlr-n1" class="block text-[11px] font-semibold text-slate-300 mb-1">第一數(初傳)</label><input id="xlr-n1" type="number" min="1" max="999" value="${preset.num1 || 3}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="xlr-n2" class="block text-[11px] font-semibold text-slate-300 mb-1">第二數(中傳)</label><input id="xlr-n2" type="number" min="1" max="999" value="${preset.num2 || 7}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="xlr-n3" class="block text-[11px] font-semibold text-slate-300 mb-1">第三數(末傳)</label><input id="xlr-n3" type="number" min="1" max="999" value="${preset.num3 || 9}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
             </div>
           `;
         }
@@ -2106,7 +2147,7 @@
 
         return `
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">起卦與裝卦方式選擇</label>
+            <label for="ly-method" class="block text-xs font-semibold text-slate-300 mb-1">起卦與裝卦方式選擇</label>
             <select id="ly-method" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
               <option value="coins" ${method === 'coins' ? 'selected' : ''}>1. 乾隆通寶三錢搖卦（逐爻或一鍵連擲六爻）</option>
               <option value="numbers" ${method === 'numbers' ? 'selected' : ''}>2. 數字報數起卦（上下卦與動爻數字）</option>
@@ -2117,11 +2158,11 @@
 
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-300 mb-1">起卦日期（定日辰六神旬空）</label>
+              <label for="ly-date" class="block text-[11px] font-semibold text-slate-300 mb-1">起卦日期（定日辰六神旬空）</label>
               <input id="ly-date" type="date" value="${preset.date || d}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-300 mb-1">起卦時間</label>
+              <label for="ly-time" class="block text-[11px] font-semibold text-slate-300 mb-1">起卦時間</label>
               <input id="ly-time" type="time" value="${preset.time || t}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
             </div>
           </div>
@@ -2164,9 +2205,9 @@
         } else if (method === 'numbers') {
           return `
             <div class="grid grid-cols-3 gap-2">
-              <div><label class="block text-[11px] font-semibold text-slate-300 mb-1">上卦數字</label><input id="ly-n1" type="number" min="1" max="999" value="${preset.n1 || 12}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
-              <div><label class="block text-[11px] font-semibold text-slate-300 mb-1">下卦數字</label><input id="ly-n2" type="number" min="1" max="999" value="${preset.n2 || 28}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
-              <div><label class="block text-[11px] font-semibold text-slate-300 mb-1">動爻數字</label><input id="ly-n3" type="number" min="1" max="999" value="${preset.n3 || 5}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="ly-n1" class="block text-[11px] font-semibold text-slate-300 mb-1">上卦數字</label><input id="ly-n1" type="number" min="1" max="999" value="${preset.n1 || 12}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="ly-n2" class="block text-[11px] font-semibold text-slate-300 mb-1">下卦數字</label><input id="ly-n2" type="number" min="1" max="999" value="${preset.n2 || 28}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
+              <div><label for="ly-n3" class="block text-[11px] font-semibold text-slate-300 mb-1">動爻數字</label><input id="ly-n3" type="number" min="1" max="999" value="${preset.n3 || 5}" class="w-full bg-[#080e1a] border border-slate-700 rounded-xl px-2.5 py-2 text-sm text-white"></div>
             </div>
           `;
         } else if (method === 'oracle_64') {
@@ -2178,14 +2219,14 @@
           return `
             <div class="space-y-2.5 p-3 rounded-xl bg-[#080e1a] border border-slate-800">
               <div class="flex items-center justify-between gap-2">
-                <label class="text-xs font-bold text-cyan-300">選擇或隨機抽取 1～64 卦</label>
+                <label for="ly-hex-seq" class="text-xs font-bold text-cyan-300">選擇或隨機抽取 1～64 卦</label>
                 <button type="button" id="random-64-btn" class="px-2.5 py-1 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white text-[11px] font-bold">🎲 隨機抽籤</button>
               </div>
               <select id="ly-hex-seq" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
                 ${all64Options}
               </select>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-400 mb-1">指定動爻（選填，預設六爻皆靜）</label>
+                <label for="ly-oracle-mov" class="block text-[11px] font-semibold text-slate-400 mb-1">指定動爻（選填，預設六爻皆靜）</label>
                 <select id="ly-oracle-mov" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white">
                   <option value="0">0 · 六爻皆靜（專看本卦卦辭）</option>
                   <option value="1">1 · 初爻動</option>
@@ -2207,8 +2248,8 @@
             <div class="grid grid-cols-2 gap-2">
               ${[5, 4, 3, 2, 1, 0].map(idx => `
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-300 mb-1">${YAO_NAMES[idx]}</label>
-                  <select data-manual-yao="${idx}" class="manual-yao-sel w-full bg-[#080e1a] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                  <label for="manual-yao-${idx}" class="block text-[11px] font-semibold text-slate-300 mb-1">${YAO_NAMES[idx]}</label>
+                  <select id="manual-yao-${idx}" data-manual-yao="${idx}" class="manual-yao-sel w-full bg-[#080e1a] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
                     ${[7, 8, 9, 6].map(v => `<option value="${v}" ${currentCoinsValues[idx] === v ? 'selected' : ''}>${VAL_LABELS[v]}</option>`).join('')}
                   </select>
                 </div>
@@ -2704,10 +2745,11 @@
       function renderSavedModalList() {
         const list = getSavedRecords();
         document.getElementById('saved-count-badge').textContent = list.length;
+        document.getElementById('clear-all-saved-btn').disabled = list.length === 0;
         const container = document.getElementById('saved-list-container');
 
         if (list.length === 0) {
-          container.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">目前尚無存盤紀錄。排盤後點擊左側「💾 儲存此課/卦至我的排盤」即可永久保存。</div>`;
+          container.innerHTML = `<div class="text-center py-10 text-xs leading-relaxed text-slate-400">目前尚無紀錄。排盤後點擊左側「💾 儲存此課/卦至我的排盤」即可保存到此瀏覽器；這不是雲端備份。</div>`;
           return;
         }
 
@@ -2721,7 +2763,7 @@
                   <span class="text-xs font-bold text-white">${escapeHtml(rec.summaryTitle)}</span>
                 </div>
                 <div class="text-xs text-slate-300">問事：${escapeHtml(rec.question)}</div>
-                <div class="text-[11px] font-mono-code text-slate-500">存盤時間：${rec.savedAt}</div>
+                <div class="text-[11px] font-mono-code text-slate-500">存盤時間：${escapeHtml(rec.savedAt)}</div>
               </div>
               <div class="flex items-center gap-2 self-end sm:self-center">
                 <button type="button" data-restore-id="${rec.id}" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition">載入回看</button>
@@ -2814,9 +2856,17 @@
         savedModal.classList.add('hidden');
         savedModal.classList.remove('flex');
       });
+      const clearConfirmationDialog = document.getElementById('clear-confirmation-dialog');
       document.getElementById('clear-all-saved-btn').addEventListener('click', () => {
+        if (getSavedRecords().length > 0) clearConfirmationDialog.showModal();
+      });
+      document.getElementById('cancel-clear-btn').addEventListener('click', () => {
+        clearConfirmationDialog.close();
+      });
+      document.getElementById('confirm-clear-btn').addEventListener('click', () => {
         setSavedRecords([]);
         renderSavedModalList();
+        clearConfirmationDialog.close();
         showToast('已清空所有問事存盤紀錄');
       });
 
